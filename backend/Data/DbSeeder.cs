@@ -59,6 +59,18 @@ public static class DbSeeder
             db.Tariffs.Add(MakeTariff(DayOfWeek.Sunday, 23, 25, 1980));
         }
 
+        // администратор по умолчанию
+        if (!db.Users.Any(u => u.Role == UserRole.Admin))
+        {
+            db.Users.Add(new User
+            {
+                Login = "admin",
+                Name = "Администратор",
+                PasswordHash = BCrypt.Net.BCrypt.HashPassword("admin123"),
+                Role = UserRole.Admin
+            });
+        }
+
         db.SaveChanges();
     }
 
