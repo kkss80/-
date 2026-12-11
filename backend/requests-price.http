@@ -1,0 +1,43 @@
+@host = http://localhost:5131
+
+### 1. Обычный: суббота, 17:00, 2 часа, 10 игроков. Ожидается 200, lanesCount 2, total 8760
+GET {{host}}/api/v1/price?date=2026-12-12&startHour=17&durationHours=2&players=10
+
+### 2. Граница тарифов: понедельник, 17:00, 2 часа, 7 игроков. Ожидается 1290 + 1800, total 3090
+GET {{host}}/api/v1/price?date=2026-12-14&startHour=17&durationHours=2&players=7
+
+### 3. Ночной час: пятница, 00:00 (startHour=24), 1 час, 1 игрок. Ожидается пятничный тариф 2400
+GET {{host}}/api/v1/price?date=2026-12-11&startHour=24&durationHours=1&players=1
+
+### 4. Переход через 23:00 в воскресенье, 7 игроков. Ожидается 2190 + 1980, total 4170, lanesCount 1
+GET {{host}}/api/v1/price?date=2026-12-13&startHour=22&durationHours=2&players=7
+
+### 5. То же, но 8 игроков. Ожидается lanesCount 2, total 8340
+GET {{host}}/api/v1/price?date=2026-12-13&startHour=22&durationHours=2&players=8
+
+### 6. Максимум игроков: суббота, 12:00, 1 час, 112 игроков. Ожидается lanesCount 16, total 31680
+GET {{host}}/api/v1/price?date=2026-12-12&startHour=12&durationHours=1&players=112
+
+### 7. Длительность 4 часа. Ожидается 400
+GET {{host}}/api/v1/price?date=2026-12-12&startHour=17&durationHours=4&players=4
+
+### 8. 0 игроков. Ожидается 400
+GET {{host}}/api/v1/price?date=2026-12-12&startHour=17&durationHours=2&players=0
+
+### 9. 113 игроков. Ожидается 400
+GET {{host}}/api/v1/price?date=2026-12-12&startHour=17&durationHours=2&players=113
+
+### 10. Понедельник 11:00 (клуб открыт с 12:00). Ожидается 400
+GET {{host}}/api/v1/price?date=2026-12-14&startHour=11&durationHours=1&players=4
+
+### 11. Понедельник 23:00 на 3 часа (клуб закрывается в 01:00). Ожидается 400
+GET {{host}}/api/v1/price?date=2026-12-14&startHour=23&durationHours=3&players=4
+
+### 12. Неверный формат даты. Ожидается 400
+GET {{host}}/api/v1/price?date=12.12.2026&startHour=17&durationHours=2&players=4
+
+### 13. Прошедшая дата. Ожидается 400
+GET {{host}}/api/v1/price?date=2026-12-01&startHour=17&durationHours=2&players=4
+
+### 14. Без даты. Ожидается 400
+GET {{host}}/api/v1/price?startHour=17&durationHours=2&players=4
