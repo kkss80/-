@@ -1,4 +1,6 @@
 using BowlingClub.Api.Data;
+using BowlingClub.Api.Dtos;
+using BowlingClub.Api.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -25,5 +27,20 @@ public class AdminLanesController : ControllerBase
             .ToList();
 
         return Ok(lanes);
+    }
+
+    [HttpPut("{id}/block")]
+    public IActionResult SetBlocked(int id, BlockLaneRequest request)
+    {
+        var lane = _db.Lanes.Find(id);
+        if (lane == null)
+        {
+            return NotFound(new { error = "Дорожка не найдена" });
+        }
+
+        lane.IsBlocked = request.IsBlocked;
+        _db.SaveChanges();
+
+        return Ok(new { lane.Id, lane.Number, lane.IsBlocked });
     }
 }
