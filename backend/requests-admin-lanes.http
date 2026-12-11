@@ -1,0 +1,73 @@
+@host = http://localhost:5131
+
+### Вход администратора (нажмите Send Request первым)
+# @name adminLogin
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "login": "admin", "password": "admin123" }
+
+###
+@adminToken = {{adminLogin.response.body.$.token}}
+
+### Регистрация клиента (если ivan уже есть, будет 409)
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{ "login": "ivan", "password": "123456", "name": "Иван" }
+
+### Вход клиента
+# @name clientLogin
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "login": "ivan", "password": "123456" }
+
+###
+@clientToken = {{clientLogin.response.body.$.token}}
+
+### 1. Список дорожек (админ), ожидается 200 и 16 дорожек
+GET {{host}}/api/v1/admin/lanes
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiYWRtaW4iLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJBZG1pbiIsImV4cCI6MTc5NzA0NDY5OX0.3jNEgEl6QzdLXkhiA4zlzut9xlzWW2GkWWR7Hfrix8U
+
+### 2. Блокировка дорожки 5, ожидается 200 и isBlocked: true
+PUT {{host}}/api/v1/admin/lanes/5/block
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiYWRtaW4iLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJBZG1pbiIsImV4cCI6MTc5NzA0NDY5OX0.3jNEgEl6QzdLXkhiA4zlzut9xlzWW2GkWWR7Hfrix8U
+Content-Type: application/json
+
+{ "isBlocked": true }
+
+### 3. Разблокировка дорожки 5, ожидается 200 и isBlocked: false
+PUT {{host}}/api/v1/admin/lanes/5/block
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiYWRtaW4iLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJBZG1pbiIsImV4cCI6MTc5NzA0NDY5OX0.3jNEgEl6QzdLXkhiA4zlzut9xlzWW2GkWWR7Hfrix8U
+Content-Type: application/json
+
+{ "isBlocked": false }
+
+### 4. Повторная блокировка (выполнить дважды), оба раза 200
+PUT {{host}}/api/v1/admin/lanes/6/block
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiYWRtaW4iLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJBZG1pbiIsImV4cCI6MTc5NzA0NDY5OX0.3jNEgEl6QzdLXkhiA4zlzut9xlzWW2GkWWR7Hfrix8U
+Content-Type: application/json
+
+{ "isBlocked": true }
+
+### 5. Блокировка дорожки 7 с будущей бронью, ожидается 409 (после SQL из раздела 4)
+PUT {{host}}/api/v1/admin/lanes/7/block
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiYWRtaW4iLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJBZG1pbiIsImV4cCI6MTc5NzA0NDk1N30.udxrtx_VIrC2OcM5Ga9NOG9b-3uq1GNXs0cMj5YCyS0
+Content-Type: application/json
+
+{ "isBlocked": true }
+
+### 6. Без токена, ожидается 401
+GET {{host}}/api/v1/admin/lanes
+
+### 7. Токен клиента, ожидается 403
+GET {{host}}/api/v1/admin/lanes
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjIiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiaXZhbiIsImh0dHA6Ly9zY2hlbWFzLm1pY3Jvc29mdC5jb20vd3MvMjAwOC8wNi9pZGVudGl0eS9jbGFpbXMvcm9sZSI6IkNsaWVudCIsImV4cCI6MTc5NzA0NDg3N30.5inq-b4rXJTGVKYN1y4wCwmoMVCZracwksOmiTLAa14
+
+### 8. Несуществующая дорожка, ожидается 404
+PUT {{host}}/api/v1/admin/lanes/99/block
+Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1laWRlbnRpZmllciI6IjEiLCJodHRwOi8vc2NoZW1hcy54bWxzb2FwLm9yZy93cy8yMDA1LzA1L2lkZW50aXR5L2NsYWltcy9uYW1lIjoiYWRtaW4iLCJodHRwOi8vc2NoZW1hcy5taWNyb3NvZnQuY29tL3dzLzIwMDgvMDYvaWRlbnRpdHkvY2xhaW1zL3JvbGUiOiJBZG1pbiIsImV4cCI6MTc5NzA0NDY5OX0.3jNEgEl6QzdLXkhiA4zlzut9xlzWW2GkWWR7Hfrix8U
+Content-Type: application/json
+
+{ "isBlocked": true }
