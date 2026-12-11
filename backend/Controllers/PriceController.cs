@@ -44,6 +44,25 @@ public class PriceController : ControllerBase
         }
         int lanesCount = (players + PlayersPerLane - 1) / PlayersPerLane;
 
+        // 4. график работы
+        var workingHours = _db.WorkingHours.FirstOrDefault(w => w.Day == day.DayOfWeek);
+        if (workingHours == null)
+        {
+            return BadRequest(new { error = "В этот день клуб не работает" });
+        }
+        if (startHour < workingHours.OpenHour || startHour + durationHours > workingHours.CloseHour)
+        {
+            return BadRequest(new
+            {
+                error = $"В этот день клуб работает с {FormatHour(workingHours.OpenHour)} до {FormatHour(workingHours.CloseHour)}, игра должна целиком попадать в это время"
+            });
+        }
+
         return Ok(new { lanesCount });
+    }
+    // 24 -> "00:00", 25 -> "01:00"
+    private static string FormatHour(int hour)
+    {
+        return (hour % 24).ToString("00") + ":00";
     }
 }
