@@ -58,7 +58,35 @@ public class PriceController : ControllerBase
             });
         }
 
-        return Ok(new { lanesCount });
+        // 5. тарифы
+        var tariffs = _db.Tariffs.Where(t => t.Day == day.DayOfWeek).ToList();
+        var hoursList = new List<object>();
+        int pricePerLane = 0;
+
+        for (int hour = startHour; hour < startHour + durationHours; hour++)
+        {
+            var tariff = tariffs.FirstOrDefault(t => hour >= t.FromHour && hour < t.ToHour);
+            if (tariff == null)
+            {
+                return BadRequest(new { error = $"Для времени {FormatHour(hour)} не задан тариф" });
+            }
+
+            pricePerLane += tariff.PricePerHour;
+            hoursList.Add(new { time = FormatHour(hour), pricePerHour = tariff.PricePerHour });
+        }
+
+        return Ok(new
+        {
+            date = day.ToString("yyyy-MM-dd"),
+            dayOfWeek = day.DayOfWeek.ToString(),
+            startHour,
+            durationHours,
+            players,
+            lanesCount,
+            hours = hoursList,
+            pricePerLane,
+            total = pricePerLane * lanesCount
+        });
     }
     // 24 -> "00:00", 25 -> "01:00"
     private static string FormatHour(int hour)
