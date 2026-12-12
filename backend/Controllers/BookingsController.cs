@@ -105,6 +105,65 @@ public class BookingsController : ControllerBase
         return Ok(ToResponse(booking));
     }
 
+    [HttpPut("{id:int}")]
+    public IActionResult Update(int id, CreateBookingRequest request)
+    {
+        BookingRules.ExpireOldPending(_db);
+
+        var booking = LoadBooking(id);
+        if (booking == null || booking.UserId != GetUserId())
+        {
+            return NotFound(new { error = "Бронь не найдена" });
+        }
+        if (booking.Status != BookingStatus.Pending)
+        {
+            return Conflict(new { error = "Изменить можно только бронь, ожидающую оплаты. Оплаченную бронь отмените и создайте новую" });
+        }
+
+        if (!TryParseDay(request.Date, out DateTime day))
+        {
+            return BadRequest(new { error = "Дата должна быть в формате ГГГГ-ММ-ДД" });
+        }
+
+        string? error = BookingRules.Validate(_db, day, request.StartHour, request.DurationHours, request.PlayersCount);
+        if (error != null)
+        {
+            return BadRequest(new { error });
+        }
+
+        int lanesNeeded = BookingRules.LanesNeeded(request.PlayersCount);
+        var freeLaneIds = BookingRules.FindFreeLaneIds(_db, day, request.StartHour, request.DurationHours, booking.Id);
+        if (freeLaneIds.Count < lanesNeeded)
+        {
+            return Conflict(new { error = $"Недостаточно свободных дорожек: нужно {lanesNeeded}, свободно {freeLaneIds.Count}" });
+        }
+
+        int pricePerLane = BookingRules.PricePerLane(_db, day, request.StartHour, request.DurationHours);
+        if (pricePerLane < 0)
+        {
+            return BadRequest(new { error = "Для выбранного времени не задан тариф" });
+        }
+
+        booking.Date = day.Date;
+        booking.StartHour = request.StartHour;
+        booking.DurationHours = request.DurationHours;
+        booking.PlayersCount = request.PlayersCount;
+        booking.LanesCount = lanesNeeded;
+        booking.TotalPrice = pricePerLane * lanesNeeded;
+
+        // старые дорожки убираем, назначаем новые
+        _db.BookingLanes.RemoveRange(booking.BookingLanes);
+        foreach (int laneId in freeLaneIds.Take(lanesNeeded))
+        {
+            _db.BookingLanes.Add(new BookingLane { BookingId = booking.Id, LaneId = laneId });
+        }
+        _db.SaveChanges();
+
+        // перечитываем бронь из базы, чтобы в ответе были актуальные дорожки
+        _db.ChangeTracker.Clear();
+        return Ok(ToResponse(LoadBooking(id)!));
+    }
+
     // вспомогательные методы 
 
     private int GetUserId()
