@@ -164,6 +164,33 @@ public class BookingsController : ControllerBase
         return Ok(ToResponse(LoadBooking(id)!));
     }
 
+    [HttpPost("{id:int}/cancel")]
+    public IActionResult Cancel(int id)
+    {
+        BookingRules.ExpireOldPending(_db);
+
+        var booking = LoadBooking(id);
+        if (booking == null || booking.UserId != GetUserId())
+        {
+            return NotFound(new { error = "Бронь не найдена" });
+        }
+        if (booking.Status != BookingStatus.Pending && booking.Status != BookingStatus.Paid)
+        {
+            return Conflict(new { error = "Эту бронь уже нельзя отменить" });
+        }
+
+        var start = booking.Date.AddHours(booking.StartHour);
+        if (start <= DateTime.Now)
+        {
+            return BadRequest(new { error = "Игра уже началась или прошла, отмена невозможна" });
+        }
+
+        booking.Status = BookingStatus.Cancelled;
+        _db.SaveChanges();
+
+        return Ok(new { booking = ToResponse(booking), refundAmount = 0 });
+    }
+
     // вспомогательные методы 
 
     private int GetUserId()
