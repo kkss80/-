@@ -1,0 +1,35 @@
+@host = http://localhost:5131
+
+### 1. Обычный: суббота, 2 часа, 4 игрока. Ожидается 16 слотов (10:00–03:00), везде 16 свободных дорожек
+GET {{host}}/api/v1/slots?date=2026-12-12&durationHours=2&players=4
+
+### 2. Понедельник, 3 часа. Ожидается 11 слотов (с 12:00 до последнего начала в 22:00)
+GET {{host}}/api/v1/slots?date=2026-12-14&durationHours=3&players=4
+
+### 3. Сегодня (поставьте сегодняшнюю дату). Слоты с прошедшим временем isPast: true
+GET {{host}}/api/v1/slots?date=2026-12-10&durationHours=1&players=4
+
+### 4. После SQL-вставки брони (раздел «Проверка») суббота, 2 часа, 4 игрока.
+### Слоты 17:00, 18:00, 19:00 показывают 14 свободных дорожек
+GET {{host}}/api/v1/slots?date=2026-12-12&durationHours=2&players=4
+
+### 5. То же, но 112 игроков (нужны все 16 дорожек). Слоты 17–19 недоступны, остальные доступны
+GET {{host}}/api/v1/slots?date=2026-12-12&durationHours=2&players=112
+
+### 6. Неверный формат даты. Ожидается 400
+GET {{host}}/api/v1/slots?date=12.12.2026&durationHours=2&players=4
+
+### 7. Прошедшая дата. Ожидается 400
+GET {{host}}/api/v1/slots?date=2026-12-01&durationHours=2&players=4
+
+### 8. Длительность 5 часов. Ожидается 400
+GET {{host}}/api/v1/slots?date=2026-12-12&durationHours=5&players=4
+
+### 9. 0 игроков. Ожидается 400
+GET {{host}}/api/v1/slots?date=2026-12-12&durationHours=2&players=0
+
+### 10. 113 игроков. Ожидается 400
+GET {{host}}/api/v1/slots?date=2026-12-12&durationHours=2&players=113
+
+### 11. Без даты. Ожидается 400
+GET {{host}}/api/v1/slots?durationHours=2&players=4
