@@ -3,6 +3,7 @@ using BowlingClub.Api.Data;
 using BowlingClub.Api.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using BowlingClub.Api.Services;
 
 namespace BowlingClub.Api.Controllers;
 
@@ -21,6 +22,7 @@ public class SlotsController : ControllerBase
     [HttpGet]
     public IActionResult GetSlots(string? date, int durationHours, int players)
     {
+        BookingRules.ExpireOldPending(_db);
         // 1. проверка входных данных
         if (!DateTime.TryParseExact(date, "yyyy-MM-dd", CultureInfo.InvariantCulture,
                 DateTimeStyles.None, out DateTime day))
