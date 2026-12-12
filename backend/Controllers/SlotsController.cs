@@ -83,12 +83,18 @@ public class SlotsController : ControllerBase
 
             int freeLanes = activeLaneIds.Count(id => !busyLaneIds.Contains(id));
 
+            // слот, время начала которого уже прошло
+            bool isPast = dayStart.AddHours(start) <= DateTime.Now;
+
             slots.Add(new
             {
                 startHour = start,
                 time = FormatHour(start) + "–" + FormatHour(end),
                 freeLanes,
-                available = freeLanes >= lanesNeeded
+                available = !isPast && freeLanes >= lanesNeeded,
+                isPast
+                
+                
             });
         }
 
