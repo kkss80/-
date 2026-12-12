@@ -50,6 +50,15 @@ public class SlotsController : ControllerBase
             return BadRequest(new { error = "В этот день клуб не работает" });
         }
 
+                // брони этого рабочего дня, которые занимают дорожки
+        var dayStart = day.Date;
+        var dayEnd = dayStart.AddDays(1);
+        var bookings = _db.Bookings
+            .Include(b => b.BookingLanes)
+            .Where(b => b.Date >= dayStart && b.Date < dayEnd)
+            .Where(b => b.Status == BookingStatus.Pending || b.Status == BookingStatus.Paid)
+            .ToList();
+
         // 3. незаблокированные дорожки
         var activeLaneIds = _db.Lanes.Where(l => !l.IsBlocked).Select(l => l.Id).ToList();
 
@@ -58,7 +67,21 @@ public class SlotsController : ControllerBase
         for (int start = workingHours.OpenHour; start + durationHours <= workingHours.CloseHour; start++)
         {
             int end = start + durationHours;
-            int freeLanes = activeLaneIds.Count;
+                        // дорожки, занятые бронями, которые пересекаются с этим слотом
+            var busyLaneIds = new HashSet<int>();
+            foreach (var booking in bookings)
+            {
+                bool overlaps = booking.StartHour < end && start < booking.StartHour + booking.DurationHours;
+                if (overlaps)
+                {
+                    foreach (var bookingLane in booking.BookingLanes)
+                    {
+                        busyLaneIds.Add(bookingLane.LaneId);
+                    }
+                }
+            }
+
+            int freeLanes = activeLaneIds.Count(id => !busyLaneIds.Contains(id));
 
             slots.Add(new
             {
