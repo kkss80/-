@@ -75,7 +75,37 @@ public class BookingsController : ControllerBase
         return Ok(ToResponse(LoadBooking(booking.Id)!));
     }
 
-    // ---------- вспомогательные методы ----------
+    [HttpGet("my")]
+    public IActionResult My()
+    {
+        BookingRules.ExpireOldPending(_db);
+
+        int userId = GetUserId();
+        var bookings = _db.Bookings
+            .Include(b => b.BookingLanes)
+            .ThenInclude(bl => bl.Lane)
+            .Where(b => b.UserId == userId)
+            .OrderByDescending(b => b.CreatedAt)
+            .ToList();
+
+        return Ok(bookings.Select(b => ToResponse(b)).ToList());
+    }
+
+    [HttpGet("{id:int}")]
+    public IActionResult GetById(int id)
+    {
+        BookingRules.ExpireOldPending(_db);
+
+        var booking = LoadBooking(id);
+        if (booking == null || booking.UserId != GetUserId())
+        {
+            return NotFound(new { error = "Бронь не найдена" });
+        }
+
+        return Ok(ToResponse(booking));
+    }
+
+    // вспомогательные методы 
 
     private int GetUserId()
     {
