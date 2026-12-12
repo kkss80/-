@@ -79,6 +79,31 @@ public class PaymentsController : ControllerBase
         });
     }
 
+    [HttpGet("booking/{bookingId:int}")]
+    public IActionResult GetStatus(int bookingId)
+    {
+        BookingRules.ExpireOldPending(_db);
+
+        var booking = _db.Bookings.FirstOrDefault(b => b.Id == bookingId);
+        if (booking == null || booking.UserId != GetUserId())
+        {
+            return NotFound(new { error = "Бронь не найдена" });
+        }
+
+        var payment = _db.Payments.FirstOrDefault(p => p.BookingId == bookingId);
+
+        return Ok(new
+        {
+            bookingId,
+            bookingStatus = booking.Status.ToString(),
+            paymentStatus = payment == null ? "NotPaid" : payment.Status.ToString(),
+            amount = payment?.Amount,
+            paidAt = payment?.PaidAt,
+            refundAmount = payment?.RefundAmount,
+            refundedAt = payment?.RefundedAt
+        });
+    }
+
     // вспомогательные методы 
 
     private int GetUserId()
