@@ -1,0 +1,142 @@
+@host = http://localhost:5131
+
+### Регистрация клиента (если уже есть, 409, это нормально)
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{ "login": "ivan", "password": "123456", "name": "Иван" }
+
+### Вход клиента
+# @name clientLogin
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "login": "ivan", "password": "123456" }
+
+###
+@token = {{clientLogin.response.body.$.token}}
+
+### Регистрация и вход второго клиента (для проверки чужих броней)
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{ "login": "anna", "password": "123456", "name": "Анна" }
+
+###
+# @name annaLogin
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "login": "anna", "password": "123456" }
+
+###
+@annaToken = {{annaLogin.response.body.$.token}}
+
+### 1. Создание брони. Суббота, 18:00, 2 часа, 10 игроков.
+### Ожидается 200, 2 дорожки, 2400+2400 за дорожку, итого 9600, статус Pending
+# @name createBooking
+POST {{host}}/api/v1/bookings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "date": "2026-12-19", "startHour": 18, "durationHours": 2, "playersCount": 10 }
+
+###
+@bookingId = {{createBooking.response.body.$.id}}
+
+### 2. Слоты после брони: в 17:00, 18:00, 19:00 свободно 14 дорожек
+GET {{host}}/api/v1/slots?date=2026-12-19&durationHours=2&players=4
+
+### 3. История броней. Ожидается список с этой бронью
+GET {{host}}/api/v1/bookings/my
+Authorization: Bearer {{token}}
+
+### 4. Просмотр брони по Id
+GET {{host}}/api/v1/bookings/{{bookingId}}
+Authorization: Bearer {{token}}
+
+### 5. Изменение: 3 часа вместо 2. Ожидается 200, итого (2400*3)*2 = 14400
+PUT {{host}}/api/v1/bookings/{{bookingId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "date": "2026-12-19", "startHour": 18, "durationHours": 3, "playersCount": 10 }
+
+### 6. Изменение: 20 игроков, 3 дорожки. Ожидается 200, итого 21600
+PUT {{host}}/api/v1/bookings/{{bookingId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "date": "2026-12-19", "startHour": 18, "durationHours": 3, "playersCount": 20 }
+
+### 7. Отмена. Ожидается 200, статус Cancelled
+POST {{host}}/api/v1/bookings/{{bookingId}}/cancel
+Authorization: Bearer {{token}}
+
+### 8. Повторная отмена. Ожидается 409
+POST {{host}}/api/v1/bookings/{{bookingId}}/cancel
+Authorization: Bearer {{token}}
+
+### 9. Изменение отменённой брони. Ожидается 409
+PUT {{host}}/api/v1/bookings/{{bookingId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "date": "2026-12-19", "startHour": 18, "durationHours": 2, "playersCount": 4 }
+
+### 10. Бронь без токена. Ожидается 401
+POST {{host}}/api/v1/bookings
+Content-Type: application/json
+
+{ "date": "2026-12-19", "startHour": 18, "durationHours": 2, "playersCount": 4 }
+
+### 11. Прошедшая дата. Ожидается 400
+POST {{host}}/api/v1/bookings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "date": "2026-12-01", "startHour": 18, "durationHours": 2, "playersCount": 4 }
+
+### 12. 113 игроков. Ожидается 400
+POST {{host}}/api/v1/bookings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "date": "2026-12-19", "startHour": 18, "durationHours": 2, "playersCount": 113 }
+
+### 13. Время вне графика: понедельник 11:00. Ожидается 400
+POST {{host}}/api/v1/bookings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "date": "2026-12-21", "startHour": 11, "durationHours": 1, "playersCount": 4 }
+
+### 14. Неверный формат даты. Ожидается 400
+POST {{host}}/api/v1/bookings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "date": "19.12.2026", "startHour": 18, "durationHours": 2, "playersCount": 4 }
+
+### 15a. Бронь на все 16 дорожек (112 игроков). Ожидается 200, итого 31680
+# @name fullBooking
+POST {{host}}/api/v1/bookings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "date": "2026-12-26", "startHour": 12, "durationHours": 1, "playersCount": 112 }
+
+### 15b. Ещё одна на то же время. Ожидается 409 «Недостаточно свободных дорожек»
+POST {{host}}/api/v1/bookings
+Authorization: Bearer {{annaToken}}
+Content-Type: application/json
+
+{ "date": "2026-12-26", "startHour": 12, "durationHours": 1, "playersCount": 4 }
+
+### 15c. Просмотр чужой брони (Анна смотрит бронь Ивана). Ожидается 404
+GET {{host}}/api/v1/bookings/{{fullBooking.response.body.$.id}}
+Authorization: Bearer {{annaToken}}
+
+### 15d. Освободить дорожки (отмена брони на 16 дорожек)
+POST {{host}}/api/v1/bookings/{{fullBooking.response.body.$.id}}/cancel
+Authorization: Bearer {{token}}
