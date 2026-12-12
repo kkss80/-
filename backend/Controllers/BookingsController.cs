@@ -185,10 +185,26 @@ public class BookingsController : ControllerBase
             return BadRequest(new { error = "Игра уже началась или прошла, отмена невозможна" });
         }
 
+        // возврат: больше 24 часов до начала - вся сумма, иначе 50%
+        int refund = 0;
+        if (booking.Status == BookingStatus.Paid)
+        {
+            var payment = _db.Payments.FirstOrDefault(p => p.BookingId == booking.Id);
+            if (payment != null)
+            {
+                double hoursLeft = (start - DateTime.Now).TotalHours;
+                refund = hoursLeft > 24 ? payment.Amount : payment.Amount / 2;
+
+                payment.Status = PaymentStatus.Refunded;
+                payment.RefundAmount = refund;
+                payment.RefundedAt = DateTime.Now;
+            }
+        }
+
         booking.Status = BookingStatus.Cancelled;
         _db.SaveChanges();
 
-        return Ok(new { booking = ToResponse(booking), refundAmount = 0 });
+        return Ok(new { booking = ToResponse(booking), refundAmount = refund });
     }
 
     // вспомогательные методы 

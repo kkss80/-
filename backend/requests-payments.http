@@ -1,0 +1,139 @@
+@host = http://localhost:5131
+
+### Вход клиента
+# @name clientLogin
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "login": "ivan", "password": "123456" }
+
+###
+@token = {{clientLogin.response.body.$.token}}
+
+### Вход второго клиента
+# @name annaLogin
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "login": "anna", "password": "123456" }
+
+###
+@annaToken = {{annaLogin.response.body.$.token}}
+
+### Создаём бронь: суббота 19.12, 18:00, 2 часа, 4 игрока. Итого 4800
+# @name createBooking
+POST {{host}}/api/v1/bookings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "date": "2026-12-19", "startHour": 18, "durationHours": 2, "playersCount": 4 }
+
+###
+@bookingId = {{createBooking.response.body.$.id}}
+
+### 1. Статус до оплаты. Ожидается bookingStatus Pending, paymentStatus NotPaid
+GET {{host}}/api/v1/payments/booking/{{bookingId}}
+Authorization: Bearer {{token}}
+
+### 2. Оплата. Ожидается 200, paymentStatus Paid, bookingStatus Paid, amount 4800
+POST {{host}}/api/v1/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "bookingId": {{bookingId}}, "cardNumber": "4111 1111 1111 1111", "expiry": "12/30", "cvv": "123" }
+
+### 3. Статус после оплаты. Ожидается Paid / Paid, amount 4800
+GET {{host}}/api/v1/payments/booking/{{bookingId}}
+Authorization: Bearer {{token}}
+
+### 4. Повторная оплата. Ожидается 409 «Бронь уже оплачена»
+POST {{host}}/api/v1/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "bookingId": {{bookingId}}, "cardNumber": "4111 1111 1111 1111", "expiry": "12/30", "cvv": "123" }
+
+### 5. Изменение оплаченной брони. Ожидается 409
+PUT {{host}}/api/v1/bookings/{{bookingId}}
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "date": "2026-12-19", "startHour": 18, "durationHours": 3, "playersCount": 4 }
+
+### 6. Отмена за 7 дней до игры. Ожидается 200, refundAmount 4800 (полный возврат)
+POST {{host}}/api/v1/bookings/{{bookingId}}/cancel
+Authorization: Bearer {{token}}
+
+### 7. Статус после возврата. Ожидается paymentStatus Refunded, refundAmount 4800
+GET {{host}}/api/v1/payments/booking/{{bookingId}}
+Authorization: Bearer {{token}}
+
+### 8. Оплата чужой брони (Анна платит за бронь Ивана). Ожидается 404
+POST {{host}}/api/v1/payments
+Authorization: Bearer {{annaToken}}
+Content-Type: application/json
+
+{ "bookingId": {{bookingId}}, "cardNumber": "4111 1111 1111 1111", "expiry": "12/30", "cvv": "123" }
+
+### 9. Оплата отменённой брони. Ожидается 409
+POST {{host}}/api/v1/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "bookingId": {{bookingId}}, "cardNumber": "4111 1111 1111 1111", "expiry": "12/30", "cvv": "123" }
+
+### Новая бронь для проверки ошибок оплаты
+# @name createBooking2
+POST {{host}}/api/v1/bookings
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "date": "2026-12-19", "startHour": 18, "durationHours": 2, "playersCount": 4 }
+
+###
+@bookingId2 = {{createBooking2.response.body.$.id}}
+
+### 10. Карта отклонена банком (на 0000). Ожидается 402, бронь остаётся Pending
+POST {{host}}/api/v1/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "bookingId": {{bookingId2}}, "cardNumber": "4000 0000 0000 0000", "expiry": "12/30", "cvv": "123" }
+
+### 11. Короткий номер карты. Ожидается 400
+POST {{host}}/api/v1/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "bookingId": {{bookingId2}}, "cardNumber": "4111", "expiry": "12/30", "cvv": "123" }
+
+### 12. Срок карты истёк. Ожидается 400
+POST {{host}}/api/v1/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "bookingId": {{bookingId2}}, "cardNumber": "4111 1111 1111 1111", "expiry": "01/20", "cvv": "123" }
+
+### 13. Неверный CVV. Ожидается 400
+POST {{host}}/api/v1/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "bookingId": {{bookingId2}}, "cardNumber": "4111 1111 1111 1111", "expiry": "12/30", "cvv": "12" }
+
+### 14. Оплата без токена. Ожидается 401
+POST {{host}}/api/v1/payments
+Content-Type: application/json
+
+{ "bookingId": {{bookingId2}}, "cardNumber": "4111 1111 1111 1111", "expiry": "12/30", "cvv": "123" }
+
+### 15. Несуществующая бронь. Ожидается 404
+POST {{host}}/api/v1/payments
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "bookingId": 99999, "cardNumber": "4111 1111 1111 1111", "expiry": "12/30", "cvv": "123" }
+
+### 16. Отмена неоплаченной брони. Ожидается 200, refundAmount 0
+POST {{host}}/api/v1/bookings/{{bookingId2}}/cancel
+Authorization: Bearer {{token}}
