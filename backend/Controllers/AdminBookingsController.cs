@@ -192,6 +192,49 @@ public class AdminBookingsController : ControllerBase
         return Ok(ToResponse(LoadBooking(id)!));
     }
 
+        [HttpPost("{id:int}/cancel")]
+    public IActionResult Cancel(int id)
+    {
+        BookingRules.ExpireOldPending(_db);
+
+        var booking = LoadBooking(id);
+        if (booking == null)
+        {
+            return NotFound(new { error = "Бронь не найдена" });
+        }
+        if (booking.Status != BookingStatus.Pending && booking.Status != BookingStatus.Paid)
+        {
+            return Conflict(new { error = "Эту бронь уже нельзя отменить" });
+        }
+
+        var start = booking.Date.AddHours(booking.StartHour);
+        if (start <= DateTime.Now)
+        {
+            return BadRequest(new { error = "Игра уже началась или прошла, отмена невозможна" });
+        }
+
+        // то же правило возврата, что и у клиента: больше 24 часов до начала это вся сумма, иначе 50%
+        int refund = 0;
+        if (booking.Status == BookingStatus.Paid)
+        {
+            var payment = _db.Payments.FirstOrDefault(p => p.BookingId == booking.Id);
+            if (payment != null)
+            {
+                double hoursLeft = (start - DateTime.Now).TotalHours;
+                refund = hoursLeft > 24 ? payment.Amount : payment.Amount / 2;
+
+                payment.Status = PaymentStatus.Refunded;
+                payment.RefundAmount = refund;
+                payment.RefundedAt = DateTime.Now;
+            }
+        }
+
+        booking.Status = BookingStatus.Cancelled;
+        _db.SaveChanges();
+
+        return Ok(new { booking = ToResponse(booking), refundAmount = refund });
+    }
+
     // ---------- вспомогательные методы ----------
 
     private static bool TryParseDay(string? text, out DateTime day)
