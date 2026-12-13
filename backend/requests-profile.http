@@ -1,0 +1,74 @@
+@host = http://localhost:5131
+
+### Регистрация (если уже есть, будет 409, это нормально)
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{ "login": "olga", "password": "123456", "name": "Ольга" }
+
+### Вход
+# @name login
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "login": "olga", "password": "123456" }
+
+###
+@token = {{login.response.body.$.token}}
+
+### 1. Смена имени. Ожидается 200 и новое имя
+PUT {{host}}/api/v1/auth/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "name": "Ольга Новая" }
+
+### 2. Профиль после смены. Ожидается новое имя
+GET {{host}}/api/v1/auth/me
+Authorization: Bearer {{token}}
+
+### 3. Смена пароля. Ожидается 200
+PUT {{host}}/api/v1/auth/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "currentPassword": "123456", "newPassword": "654321" }
+
+### 4. Вход со старым паролем. Ожидается 401
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "login": "olga", "password": "123456" }
+
+### 5. Вход с новым паролем. Ожидается 200
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "login": "olga", "password": "654321" }
+
+### 6. Неверный текущий пароль. Ожидается 400 (не 401)
+PUT {{host}}/api/v1/auth/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "currentPassword": "wrong", "newPassword": "abcdef" }
+
+### 7. Короткий новый пароль. Ожидается 400
+PUT {{host}}/api/v1/auth/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ "currentPassword": "654321", "newPassword": "123" }
+
+### 8. Пустой запрос. Ожидается 400 «Нечего менять»
+PUT {{host}}/api/v1/auth/me
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{ }
+
+### 9. Без токена. Ожидается 401
+PUT {{host}}/api/v1/auth/me
+Content-Type: application/json
+
+{ "name": "Хакер" }
