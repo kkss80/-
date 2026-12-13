@@ -1,0 +1,135 @@
+@host = http://localhost:5131
+
+### Вход администратора
+# @name adminLogin
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "login": "admin", "password": "admin123" }
+
+###
+@adminToken = {{adminLogin.response.body.$.token}}
+
+### Клиент ivan (регистрация, если нет)
+POST {{host}}/api/v1/auth/register
+Content-Type: application/json
+
+{ "login": "ivan", "password": "123456", "name": "Иван" }
+
+### Вход клиента
+# @name clientLogin
+POST {{host}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "login": "ivan", "password": "123456" }
+
+###
+@clientToken = {{clientLogin.response.body.$.token}}
+
+### 1. Создать оплаченную бронь для ivan: суббота 26.12, 18:00, 2 часа, 4 игрока. Ожидается Paid, 4800
+# @name createPaid
+POST {{host}}/api/v1/admin/bookings
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "userLogin": "ivan", "date": "2026-12-26", "startHour": 18, "durationHours": 2, "playersCount": 4, "paid": true }
+
+###
+@paidId = {{createPaid.response.body.$.id}}
+
+### 2. Клиент видит эту бронь в своей истории
+GET {{host}}/api/v1/bookings/my
+Authorization: Bearer {{clientToken}}
+
+### 3. Создать неоплаченную бронь: 26.12, 21:00, 1 час, 4 игрока. Ожидается Pending
+# @name createPending
+POST {{host}}/api/v1/admin/bookings
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "userLogin": "ivan", "date": "2026-12-26", "startHour": 21, "durationHours": 1, "playersCount": 4, "paid": false }
+
+###
+@pendingId = {{createPending.response.body.$.id}}
+
+### 4. Список всех броней
+GET {{host}}/api/v1/admin/bookings
+Authorization: Bearer {{adminToken}}
+
+### 5. Список на дату. Ожидаются брони только за 26.12
+GET {{host}}/api/v1/admin/bookings?date=2026-12-26
+Authorization: Bearer {{adminToken}}
+
+### 6. Изменить оплаченную бронь на 3 часа. Ожидается totalPrice 7200
+PUT {{host}}/api/v1/admin/bookings/{{paidId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "date": "2026-12-26", "startHour": 18, "durationHours": 3, "playersCount": 4 }
+
+### 7. Отменить оплаченную бронь (до игры больше суток). Ожидается refundAmount 7200
+POST {{host}}/api/v1/admin/bookings/{{paidId}}/cancel
+Authorization: Bearer {{adminToken}}
+
+### 8. Отменить неоплаченную. Ожидается refundAmount 0
+POST {{host}}/api/v1/admin/bookings/{{pendingId}}/cancel
+Authorization: Bearer {{adminToken}}
+
+### 9. Повторная отмена. Ожидается 409
+POST {{host}}/api/v1/admin/bookings/{{paidId}}/cancel
+Authorization: Bearer {{adminToken}}
+
+### 10. Изменение отменённой. Ожидается 409
+PUT {{host}}/api/v1/admin/bookings/{{paidId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "date": "2026-12-26", "startHour": 18, "durationHours": 2, "playersCount": 4 }
+
+### 11. Несуществующий клиент. Ожидается 404
+POST {{host}}/api/v1/admin/bookings
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "userLogin": "nobody", "date": "2026-12-26", "startHour": 18, "durationHours": 2, "playersCount": 4, "paid": false }
+
+### 12. Время вне графика: понедельник 28.12 в 11:00. Ожидается 400
+POST {{host}}/api/v1/admin/bookings
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "userLogin": "ivan", "date": "2026-12-28", "startHour": 11, "durationHours": 1, "playersCount": 4, "paid": false }
+
+### 13а. Занять все 16 дорожек на 26.12 в 12:00. Ожидается 200
+# @name fullBooking
+POST {{host}}/api/v1/admin/bookings
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "userLogin": "ivan", "date": "2026-12-26", "startHour": 12, "durationHours": 1, "playersCount": 112, "paid": true }
+
+### 13б. Ещё одна на то же время. Ожидается 409
+POST {{host}}/api/v1/admin/bookings
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{ "userLogin": "ivan", "date": "2026-12-26", "startHour": 12, "durationHours": 1, "playersCount": 4, "paid": false }
+
+### 13в. Освободить дорожки
+POST {{host}}/api/v1/admin/bookings/{{fullBooking.response.body.$.id}}/cancel
+Authorization: Bearer {{adminToken}}
+
+### 14. Неверный формат даты. Ожидается 400
+GET {{host}}/api/v1/admin/bookings?date=26.12.2026
+Authorization: Bearer {{adminToken}}
+
+### 15. Без токена. Ожидается 401
+GET {{host}}/api/v1/admin/bookings
+
+### 16. Токен клиента. Ожидается 403
+GET {{host}}/api/v1/admin/bookings
+Authorization: Bearer {{clientToken}}
+
+### 17. Отмена несуществующей брони. Ожидается 404
+POST {{host}}/api/v1/admin/bookings/99999/cancel
+Authorization: Bearer {{adminToken}}
