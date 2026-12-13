@@ -87,6 +87,53 @@ public class AuthController : ControllerBase
         return Ok(new { user.Id, user.Login, user.Name, Role = user.Role.ToString() });
     }
 
+        [Authorize]
+    [HttpPut("me")]
+    public IActionResult UpdateMe(UpdateProfileRequest request)
+    {
+        int userId = int.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
+        var user = _db.Users.Find(userId);
+
+        if (user == null)
+        {
+            return Unauthorized();
+        }
+
+        bool changeName = !string.IsNullOrWhiteSpace(request.Name);
+        bool changePassword = !string.IsNullOrEmpty(request.NewPassword);
+
+        if (!changeName && !changePassword)
+        {
+            return BadRequest(new { error = "Нечего менять" });
+        }
+
+        if (changePassword)
+        {
+            // при неверном пароле отвечаем 400, а не 401, иначе фронтенд решит,
+            // что токен устарел, и выйдет из аккаунта
+            if (string.IsNullOrEmpty(request.CurrentPassword)
+                || !BCrypt.Net.BCrypt.Verify(request.CurrentPassword, user.PasswordHash))
+            {
+                return BadRequest(new { error = "Текущий пароль указан неверно" });
+            }
+            if (request.NewPassword.Length < 6)
+            {
+                return BadRequest(new { error = "Новый пароль должен быть не короче 6 символов" });
+            }
+
+            user.PasswordHash = BCrypt.Net.BCrypt.HashPassword(request.NewPassword);
+        }
+
+        if (changeName)
+        {
+            user.Name = request.Name.Trim();
+        }
+
+        _db.SaveChanges();
+
+        return Ok(new { user.Id, user.Login, user.Name, Role = user.Role.ToString() });
+    }
+
     // тестовый метод, чтобы проверить роли; позже можно удалить
     [Authorize(Roles = "Admin")]
     [HttpGet("admin-check")]
