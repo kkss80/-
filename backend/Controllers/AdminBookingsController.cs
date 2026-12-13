@@ -123,6 +123,75 @@ public class AdminBookingsController : ControllerBase
         return Ok(ToResponse(LoadBooking(booking.Id)!));
     }
 
+        [HttpPut("{id:int}")]
+    public IActionResult Update(int id, CreateBookingRequest request)
+    {
+        BookingRules.ExpireOldPending(_db);
+
+        var booking = LoadBooking(id);
+        if (booking == null)
+        {
+            return NotFound(new { error = "Бронь не найдена" });
+        }
+        if (booking.Status != BookingStatus.Pending && booking.Status != BookingStatus.Paid)
+        {
+            return Conflict(new { error = "Эту бронь уже нельзя изменить" });
+        }
+
+        if (!TryParseDay(request.Date, out DateTime day))
+        {
+            return BadRequest(new { error = "Дата должна быть в формате ГГГГ-ММ-ДД" });
+        }
+
+        string? error = BookingRules.Validate(_db, day, request.StartHour, request.DurationHours, request.PlayersCount);
+        if (error != null)
+        {
+            return BadRequest(new { error });
+        }
+
+        int lanesNeeded = BookingRules.LanesNeeded(request.PlayersCount);
+        var freeLaneIds = BookingRules.FindFreeLaneIds(_db, day, request.StartHour, request.DurationHours, booking.Id);
+        if (freeLaneIds.Count < lanesNeeded)
+        {
+            return Conflict(new { error = $"Недостаточно свободных дорожек: нужно {lanesNeeded}, свободно {freeLaneIds.Count}" });
+        }
+
+        int pricePerLane = BookingRules.PricePerLane(_db, day, request.StartHour, request.DurationHours);
+        if (pricePerLane < 0)
+        {
+            return BadRequest(new { error = "Для выбранного времени не задан тариф" });
+        }
+
+        booking.Date = day.Date;
+        booking.StartHour = request.StartHour;
+        booking.DurationHours = request.DurationHours;
+        booking.PlayersCount = request.PlayersCount;
+        booking.LanesCount = lanesNeeded;
+        booking.TotalPrice = pricePerLane * lanesNeeded;
+
+        // если бронь уже оплачена, сумма платежа становится новой суммой брони
+        // (разницу клиент и администратор решают на месте)
+        if (booking.Status == BookingStatus.Paid)
+        {
+            var payment = _db.Payments.FirstOrDefault(p => p.BookingId == booking.Id);
+            if (payment != null)
+            {
+                payment.Amount = booking.TotalPrice;
+            }
+        }
+
+        // старые дорожки убираем, назначаем новые
+        _db.BookingLanes.RemoveRange(booking.BookingLanes);
+        foreach (int laneId in freeLaneIds.Take(lanesNeeded))
+        {
+            _db.BookingLanes.Add(new BookingLane { BookingId = booking.Id, LaneId = laneId });
+        }
+        _db.SaveChanges();
+
+        _db.ChangeTracker.Clear();
+        return Ok(ToResponse(LoadBooking(id)!));
+    }
+
     // ---------- вспомогательные методы ----------
 
     private static bool TryParseDay(string? text, out DateTime day)
