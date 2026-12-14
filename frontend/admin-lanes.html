@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang='ru'>
+<head>
+  <meta charset='UTF-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>Боулинг-клуб</title>
+  <link rel='stylesheet' href='css/style.css'>
+</head>
+<body>
+  <nav id='nav'></nav>
+  <main class='container'>
+    <h1>Управление дорожками</h1>
+    <section class='card'>
+      <h2>Дорожки клуба</h2>
+      <div class='lanes' id='lanes'></div>
+      <div id='laneMsg' class='message'></div>
+      <p class='note'>Заблокированные дорожки не показываются клиентам. Нельзя заблокировать дорожку, на которой есть будущая бронь.</p>
+    </section>
+  </main>
+  <script src='js/config.js'></script>
+  <script src='js/api.js'></script>
+  <script src='js/admin-lanes.js'></script>
+</body>
+</html>
