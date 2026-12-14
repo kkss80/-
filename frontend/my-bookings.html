@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang='ru'>
+<head>
+  <meta charset='UTF-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>Боулинг-клуб</title>
+  <link rel='stylesheet' href='css/style.css'>
+</head>
+<body>
+  <nav id='nav'></nav>
+  <main class='container'>
+    <h1>Мои брони</h1>
+    <section class='card'>
+      <table>
+        <thead>
+          <tr>
+            <th>№</th><th>Дата и время</th><th>Игроки / дорожки</th>
+            <th>Сумма</th><th>Статус</th><th>Действия</th>
+          </tr>
+        </thead>
+        <tbody id='rows'></tbody>
+      </table>
+      <div id='listMsg' class='message'></div>
+      <p class='note'>Неоплаченная бронь действует 15 минут. При отмене оплаченной брони больше чем за 24 часа до начала возвращается вся сумма, позже 50%.</p>
+    </section>
+  </main>
+  <script src='js/config.js'></script>
+  <script src='js/api.js'></script>
+  <script src='js/my-bookings.js'></script>
+</body>
+</html>
