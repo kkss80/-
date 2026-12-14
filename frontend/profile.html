@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang='ru'>
+<head>
+  <meta charset='UTF-8'>
+  <meta name='viewport' content='width=device-width, initial-scale=1'>
+  <title>Боулинг-клуб</title>
+  <link rel='stylesheet' href='css/style.css'>
+</head>
+<body>
+  <nav id='nav'></nav>
+  <main class='container'>
+    <h1>Профиль</h1>
+    <div class='two-cols'>
+      <section class='card'>
+        <h2>Мои данные</h2>
+        <label for='pLogin'>Логин</label>
+        <input id='pLogin' readonly>
+        <label for='pName'>Имя</label>
+        <input id='pName'>
+        <label for='pRole'>Роль</label>
+        <input id='pRole' readonly>
+        <button class='btn' onclick='saveName()'>Сохранить</button>
+        <div id='nameMsg' class='message'></div>
+      </section>
+
+      <section class='card'>
+        <h2>Смена пароля</h2>
+        <label for='oldPass'>Текущий пароль</label>
+        <input id='oldPass' type='password'>
+        <label for='newPass'>Новый пароль (от 6 символов)</label>
+        <input id='newPass' type='password'>
+        <label for='newPass2'>Повторите новый пароль</label>
+        <input id='newPass2' type='password'>
+        <button class='btn' onclick='savePassword()'>Сменить пароль</button>
+        <div id='passMsg' class='message'></div>
+      </section>
+    </div>
+  </main>
+  <script src='js/config.js'></script>
+  <script src='js/api.js'></script>
+  <script src='js/profile.js'></script>
+</body>
+</html>
