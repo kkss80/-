@@ -18,12 +18,14 @@ function logout() {
   location.href = 'index.html';
 }
 
+// если пользователь не вошёл, отправляем на страницу входа
 function requireLogin() {
   if (!getToken()) {
     location.href = 'index.html';
   }
 }
 
+// страница только для администратора
 function requireAdmin() {
   requireLogin();
   if (!isAdmin()) {
@@ -57,6 +59,7 @@ async function api(path, method, body) {
     data = null;
   }
 
+  // токен устарел: выходим (кроме попытки входа)
   if (response.status === 401 && token && !path.startsWith('/auth/login')) {
     logout();
   }
@@ -71,6 +74,8 @@ function errorText(result) {
   return 'Произошла ошибка (код ' + result.status + ')';
 }
 
+// ---------- помощники ----------
+// защита от вставки HTML: все тексты, которые ввёл пользователь, выводим через esc()
 function esc(text) {
   return String(text)
     .replace(/&/g, '&amp;')
@@ -96,6 +101,7 @@ function formatMoney(value) {
   return value.toLocaleString('ru-RU') + ' ₽';
 }
 
+// '2026-12-19' -> '19.12.2026'
 function dateRu(str) {
   const p = str.split('-');
   return p[2] + '.' + p[1] + '.' + p[0];
