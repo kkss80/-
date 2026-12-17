@@ -1,1 +1,1 @@
-const API_URL = 'http://localhost:5000/api/v1';
+const API_URL = 'https://bowling-api-w379.onrender.com/api/v1';
