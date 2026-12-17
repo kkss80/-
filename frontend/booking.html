@@ -1,54 +1,52 @@
 <!DOCTYPE html>
-<html lang='ru'>
+<html lang="ru">
 <head>
-  <meta charset='UTF-8'>
-  <meta name='viewport' content='width=device-width, initial-scale=1'>
-  <title>Боулинг-клуб</title>
-  <link rel='stylesheet' href='css/style.css'>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Боулинг-клуб: бронирование</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-  <nav id='nav'></nav>
-  <main class='container'>
-    <h1 id='pageTitle'>Новая бронь</h1>
-
-    <section class='card'>
+  <nav id="nav"></nav>
+  <main class="container">
+    <h1>Новая бронь</h1>
+    <section class="card">
       <h2>Параметры игры</h2>
-      <div class='two-cols'>
+      <div class="two-cols">
         <div>
-          <label for='date'>Дата</label>
-          <input id='date' type='date'>
+          <label for="date">Дата</label>
+          <input id="date" type="date">
         </div>
         <div>
-          <label for='duration'>Длительность</label>
-          <select id='duration'>
-            <option value='1'>1 час</option>
-            <option value='2' selected>2 часа</option>
-            <option value='3'>3 часа</option>
+          <label for="duration">Длительность</label>
+          <select id="duration">
+            <option value="1">1 час</option>
+            <option value="2" selected>2 часа</option>
+            <option value="3">3 часа</option>
           </select>
         </div>
         <div>
-          <label for='players'>Игроков (до 7 на дорожку)</label>
-          <input id='players' type='number' min='1' max='112' value='4'>
+          <label for="players">Количество игроков (до 7 на дорожку)</label>
+          <input id="players" type="number" min="1" max="112" value="4">
         </div>
       </div>
-      <button class='btn' onclick='showSlots()'>Показать свободное время</button>
-      <div id='bookMsg' class='message'></div>
+      <button class="btn" onclick="showSlots()">Показать свободное время</button>
+      <div id="bookMsg" class="message"></div>
     </section>
-
-    <section class='card' id='slotsCard' style='display: none'>
+    <section class="card" id="slotsCard" style="display:none">
       <h2>Свободное время</h2>
-      <p id='slotsInfo'></p>
-      <div class='slots' id='slots'></div>
+      <div id="slotsInfo"></div>
+      <div class="slots" id="slots"></div>
     </section>
-
-    <section class='card' id='summaryCard' style='display: none'>
+    <section class="card" id="summaryCard" style="display:none">
       <h2>Стоимость</h2>
-      <div id='summary'></div>
-      <div id='bookArea'></div>
+      <div id="summary"></div>
+      <div id="bookArea"></div>
     </section>
   </main>
-  <script src='js/config.js'></script>
-  <script src='js/api.js'></script>
-  <script src='js/booking.js'></script>
+  <script src="js/config.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/nav.js"></script>
+  <script src="js/booking.js"></script>
 </body>
 </html>
