@@ -1,77 +1,36 @@
 * { box-sizing: border-box; }
-body {
-  margin: 0;
-  font-family: Arial, sans-serif;
-  background: #1e8fb0;
-  color: #0b2f55;
-}
-nav {
-  background: #0b2f55;
-  color: #fff;
-  padding: 12px 24px;
-  display: flex;
-  gap: 18px;
-  align-items: center;
-}
+body { margin: 0; font-family: Arial, sans-serif; background: #1e8fb0; color: #0b2f55; }
+nav { background: #0b2f55; color: #fff; padding: 14px 32px; display: flex; gap: 24px; align-items: center; }
 nav a { color: #fff; text-decoration: none; }
 nav a:hover { text-decoration: underline; }
 nav .spacer { flex: 1; }
 .container { max-width: 960px; margin: 24px auto; padding: 0 16px; }
-h1 { color: #fff; }
-.card {
-  background: #ece5dc;
-  border-radius: 16px;
-  padding: 20px;
-  margin-bottom: 16px;
-}
-.card h2 { margin-top: 0; }
+h1 { color: #fff; font-size: 30px; margin: 0 0 16px; }
+h2 { margin: 0 0 12px; font-size: 20px; }
+.card { background: #ece5dc; border-radius: 16px; padding: 22px; margin-bottom: 16px; }
 .two-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-label { display: block; margin: 10px 0 4px; font-weight: bold; }
-input, select {
-  width: 100%;
-  padding: 10px;
-  border: 1px solid #b9b0a3;
-  border-radius: 8px;
-  font-size: 16px;
-}
-button {
-  background: #0b2f55;
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  padding: 10px 18px;
-  font-size: 16px;
-  cursor: pointer;
-  margin-top: 12px;
-}
-button:hover { background: #164a82; }
-button:disabled { background: #9aa5b1; cursor: not-allowed; }
+label { display: block; margin: 10px 0 4px; font-weight: bold; font-size: 14px; }
+input, select { width: 100%; padding: 10px; border: 1px solid #b9b0a3; border-radius: 8px; font-size: 15px; color: #0b2f55; }
+input[type=checkbox] { width: auto; }
+.btn { display: inline-block; background: #0b2f55; color: #fff; border: 0; border-radius: 8px; padding: 11px 20px; font-size: 15px; margin-top: 14px; cursor: pointer; text-decoration: none; }
+.btn:hover { background: #164a82; }
+.btn:disabled { background: #7b8794; cursor: not-allowed; }
+.btn.s { padding: 7px 12px; margin: 4px 4px 0 0; font-size: 13px; }
+.btn.o { background: #fff; color: #0b2f55; border: 1px solid #0b2f55; }
+.btn.o:hover { background: #e6edf5; }
 .message { margin-top: 10px; font-weight: bold; }
 .error { color: #b00020; }
 .success { color: #1b7a3a; }
-.slots {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 10px;
-  margin-top: 12px;
-}
-.slot {
-  padding: 10px;
-  border-radius: 10px;
-  text-align: center;
-  border: 2px solid #0b2f55;
-  background: #fff;
-  cursor: pointer;
-  font-weight: bold;
-}
-.slot small { display: block; font-weight: normal; margin-top: 4px; }
+.note { font-size: 13px; margin-top: 10px; }
+.slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.slot { padding: 10px; border-radius: 10px; border: 2px solid #0b2f55; background: #fff; color: #0b2f55; font-size: 15px; font-weight: bold; cursor: pointer; }
+.slot small { display: block; font-weight: normal; margin-top: 4px; font-size: 12px; }
 .slot.selected { background: #0b2f55; color: #fff; }
-.slot.disabled {
-  border-color: #b9b0a3;
-  background: #d8d2c8;
-  color: #7a7a7a;
-  cursor: not-allowed;
-}
-table { width: 100%; border-collapse: collapse; }
-td, th { padding: 6px 8px; border-bottom: 1px solid #c9c1b4; text-align: left; }
-@media (max-width: 700px) { .two-cols { grid-template-columns: 1fr; } }
+.slot:disabled { background: #d8d2c8; border-color: #b9b0a3; color: #555; cursor: not-allowed; }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+td, th { padding: 8px; border-bottom: 1px solid #c9c1b4; text-align: left; }
+.pill { display: inline-block; background: #fff; border-radius: 12px; padding: 3px 10px; font-size: 13px; font-weight: bold; }
+.lanes { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.lane { background: #fff; border-radius: 12px; padding: 12px; }
+.lane.blocked { background: #d8d2c8; }
+@media (max-width: 700px) { .two-cols { grid-template-columns: 1fr; } nav { flex-wrap: wrap; } }
