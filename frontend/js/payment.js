@@ -37,7 +37,7 @@ async function init() {
   }
 
   document.getElementById('payBtn').textContent = 'Оплатить ' + formatMoney(b.totalPrice);
-  startTimer(new Date(b.payBefore));
+  startTimer(new Date(b.payBefore + 'Z'));
 }
 
 function startTimer(deadline) {
